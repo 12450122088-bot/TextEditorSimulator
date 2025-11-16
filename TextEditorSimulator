@@ -1,0 +1,113 @@
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Scanner;
+
+    /**
+     * TextEditorSimulator
+     *
+     * Commands (case-insensitive):
+     * - write <text...>    : append the given text to the current content
+     * - show               : display current content
+     * - undo               : revert to previous content state (if any)
+     * - redo               : re-apply a reverted state (if any)
+     * - exit               : quit program
+     *
+     * Implementation: snapshot-based using two stacks (undo & redo).
+     */
+    public class TextEditorSimulator {
+        private StringBuilder current;
+        private Deque<String> undoStack;
+        private Deque<String> redoStack;
+
+        public TextEditorSimulator() {
+            current = new StringBuilder();
+            undoStack = new ArrayDeque<>();
+            redoStack = new ArrayDeque<>();
+        }
+
+        // Write: push current snapshot to undo, clear redo, append text
+        public void write(String text) {
+            undoStack.push(current.toString());
+            redoStack.clear();
+            current.append(text);
+        }
+
+        // Undo: if undoStack not empty, push current to redo and pop from undo to current
+        public boolean undo() {
+            if (undoStack.isEmpty()) return false;
+            redoStack.push(current.toString());
+            String prev = undoStack.pop();
+            current = new StringBuilder(prev);
+            return true;
+        }
+
+        // Redo: if redoStack not empty, push current to undo and pop from redo to current
+        public boolean redo() {
+            if (redoStack.isEmpty()) return false;
+            undoStack.push(current.toString());
+            String next = redoStack.pop();
+            current = new StringBuilder(next);
+            return true;
+        }
+
+        public String show() {
+            return current.toString();
+        }
+
+        public static void main(String[] args) {
+            Scanner sc = new Scanner(System.in);
+            TextEditorSimulator editor = new TextEditorSimulator();
+
+            System.out.println("=== Text Editor Simulator ===");
+            System.out.println("Commands: write <text>, show, undo, redo, exit");
+            System.out.println();
+
+            while (true) {
+                System.out.print("> ");
+                String line = sc.nextLine();
+                if (line == null) continue;
+                line = line.trim();
+                if (line.equalsIgnoreCase("exit")) {
+                    System.out.println("Bye!");
+                    break;
+                } else if (line.equalsIgnoreCase("show")) {
+                    System.out.println("--- Current Content ---");
+                    String content = editor.show();
+                    if (content.isEmpty()) System.out.println("(empty)");
+                    else System.out.println(content);
+                    System.out.println("-----------------------");
+                } else if (line.equalsIgnoreCase("undo")) {
+                    boolean ok = editor.undo();
+                    if (!ok) System.out.println("Nothing to undo.");
+                    else System.out.println("Undo successful.");
+                } else if (line.equalsIgnoreCase("redo")) {
+                    boolean ok = editor.redo();
+                    if (!ok) System.out.println("Nothing to redo.");
+                    else System.out.println("Redo successful.");
+                } else if (line.toLowerCase().startsWith("write ")) {
+                    String toWrite = line.substring(6); // keep exact spacing after command
+                    editor.write(toWrite);
+                    System.out.println("Wrote: \"" + toWrite + "\"");
+                } else if (line.equalsIgnoreCase("write")) {
+                    // support multi-line write mode: user types 'write' then enters text lines, finish with a single dot "."
+                    System.out.println("Enter text lines (single dot '.' on a line to finish):");
+                    StringBuilder multi = new StringBuilder();
+                    while (true) {
+                        String t = sc.nextLine();
+                        if (t != null && t.equals(".")) break;
+                        multi.append(t).append(System.lineSeparator());
+                    }
+                    editor.write(multi.toString());
+                    System.out.println("Wrote multi-line text.");
+                } else if (line.isEmpty()) {
+                    // ignore
+                } else {
+                    System.out.println("Unknown command. Use: write <text>, show, undo, redo, exit");
+                }
+            }
+
+            sc.close();
+        }
+    }
+
+
